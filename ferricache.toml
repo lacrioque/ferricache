@@ -1,0 +1,28 @@
+# FerriCache example global configuration.
+# Run with: cargo run -- --config ferricache.toml
+
+[server]
+host = "0.0.0.0"
+port = 8080
+
+[cache]
+refresh_interval_secs = 30        # periodic full reconcile
+watch = true                      # enable the filesystem watcher
+max_cached_file_bytes = 10485760  # 10 MiB; larger files are not cached
+
+[defaults]
+mimetypes = [
+  "text/html",
+  "text/css",
+  "application/javascript",
+  "image/png",
+  "image/svg+xml",
+  "image/x-icon",
+]
+cache_control = "public, max-age=3600"
+compress = true
+
+[[folders]]
+name = "assets"
+path = "./public"
+route = "/assets"

@@ -1,0 +1,65 @@
+# FerriCache CI: lint on every push to main, build (x86_64 + aarch64) on tags.
+
+stages:
+  - lint
+  - build
+
+default:
+  image: rust:1.94-bookworm
+  # Cache the registry and build artifacts per branch to speed up pipelines.
+  cache:
+    key: $CI_COMMIT_REF_SLUG
+    paths:
+      - .cargo/registry/index/
+      - .cargo/registry/cache/
+      - target/
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  CARGO_TERM_COLOR: always
+  # Fail fast and keep output readable.
+  RUST_BACKTRACE: "1"
+
+# ---------------------------------------------------------------------------
+# Lint: rustfmt + clippy (+ tests). Runs on every push to the default branch.
+# ---------------------------------------------------------------------------
+lint:
+  stage: lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  before_script:
+    - rustup component add rustfmt clippy
+  script:
+    - cargo fmt --all -- --check
+    - cargo clippy --all-targets --all-features --locked -- -D warnings
+    - cargo test --locked
+
+# ---------------------------------------------------------------------------
+# Build: release binaries for x86_64 and aarch64. Runs on tags only.
+# ---------------------------------------------------------------------------
+build:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  parallel:
+    matrix:
+      - TARGET: x86_64-unknown-linux-gnu
+      - TARGET: aarch64-unknown-linux-gnu
+  before_script:
+    # aarch64 needs a cross C toolchain (blake3 compiles SIMD via the `cc` crate).
+    - |
+      if [ "$TARGET" = "aarch64-unknown-linux-gnu" ]; then
+        apt-get update
+        apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+        export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+        export CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc
+        export AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar
+      fi
+    - rustup target add "$TARGET"
+  script:
+    - cargo build --release --locked --target "$TARGET"
+  artifacts:
+    name: "ferricache-$CI_COMMIT_TAG-$TARGET"
+    paths:
+      - target/$TARGET/release/ferricache
+    expire_in: 1 month

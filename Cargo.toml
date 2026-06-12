@@ -1,0 +1,37 @@
+[package]
+name = "ferricache"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.94"
+description = "A small, fast, file-based mini CDN written in Rust"
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["trace"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+notify = "8"
+walkdir = "2"
+flate2 = "1"
+brotli = "8"
+blake3 = "1"
+mime_guess = "2"
+bytes = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+anyhow = "1"
+
+[dev-dependencies]
+# default-features off → no automatic decompression, so tests can assert the
+# raw Content-Encoding and inspect the compressed bytes directly.
+reqwest = { version = "0.12", default-features = false }
+tempfile = "3"
+flate2 = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1

@@ -1,0 +1,15 @@
+# Rust build output
+/target
+
+# Local CI cache (CARGO_HOME pointed here in .gitlab-ci.yml)
+/.cargo
+
+# Example serving folder from the README quick start
+/public
+
+# Editor / OS noise
+*.swp
+.DS_Store
+
+# NOTE: Cargo.lock is intentionally committed — FerriCache ships a binary,
+# so reproducible, locked builds (cargo build --locked) are desired in CI.
