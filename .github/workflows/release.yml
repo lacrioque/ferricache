@@ -1,0 +1,124 @@
+name: Release
+
+"on":
+  push:
+    tags:
+      - 'v*'
+      - '[0-9]+.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v0.1.0; empty to use current ref)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            cross: false
+          - target: aarch64-unknown-linux-gnu
+            cross: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install aarch64 cross-compilation toolchain
+        if: matrix.cross
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+      - name: Setup Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          target: ${{ matrix.target }}
+
+      - name: Run tests (native runner)
+        if: "!matrix.cross"
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+          AR_aarch64_unknown_linux_gnu: aarch64-linux-gnu-ar
+
+      - name: Package release assets
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          TARGET="${{ matrix.target }}"
+          ARCHIVE_DIR="ferricache-${TAG}-${TARGET}"
+
+          # Create directory for tarball packaging
+          mkdir -p "${ARCHIVE_DIR}"
+          cp "target/${TARGET}/release/ferricache" "${ARCHIVE_DIR}/"
+          cp README.md LICENSE.md ferricache.toml "${ARCHIVE_DIR}/"
+          tar -czvf "${ARCHIVE_DIR}.tar.gz" "${ARCHIVE_DIR}"
+          sha256sum "${ARCHIVE_DIR}.tar.gz" > "${ARCHIVE_DIR}.tar.gz.sha256"
+
+          # Also produce a standalone binary with the target in name
+          cp "target/${TARGET}/release/ferricache" "ferricache-${TAG}-${TARGET}"
+          sha256sum "ferricache-${TAG}-${TARGET}" > "ferricache-${TAG}-${TARGET}.sha256"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            ferricache-${{ inputs.tag || github.ref_name }}-${{ matrix.target }}.tar.gz
+            ferricache-${{ inputs.tag || github.ref_name }}-${{ matrix.target }}.tar.gz.sha256
+            ferricache-${{ inputs.tag || github.ref_name }}-${{ matrix.target }}
+            ferricache-${{ inputs.tag || github.ref_name }}-${{ matrix.target }}.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: artifacts
+
+      - name: Generate SHA256SUMS file
+        shell: bash
+        run: |
+          cd artifacts
+          find . -maxdepth 1 -type f ! -name "*.sha256" ! -name "SHA256SUMS.txt" -printf "%P\n" | sort | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ${{ inputs.tag || github.ref_name }}
+          files: |
+            artifacts/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

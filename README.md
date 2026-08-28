@@ -75,13 +75,13 @@ cargo fmt --check
 
 ## Continuous integration
 
-CI is defined in [`.gitlab-ci.yml`](./.gitlab-ci.yml):
+CI/CD pipelines are defined for **GitHub Actions** and **GitLab CI**:
 
-- **`lint`** — runs `cargo fmt --check`, `cargo clippy -D warnings`, and `cargo test` on
-  **every push to the default branch (`main`)**.
-- **`build`** — produces release binaries for **`x86_64-unknown-linux-gnu`** and
-  **`aarch64-unknown-linux-gnu`** (via a `parallel:matrix`), and runs **on tags only**. The
-  binaries are uploaded as job artifacts named `ferricache-<tag>-<target>`.
+- **GitHub Actions**:
+  - [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) — runs `cargo fmt --check`, `cargo check`, `cargo clippy -D warnings`, and `cargo test` on push to `main`, tags, and pull requests.
+  - [`.github/workflows/release.yml`](./.github/workflows/release.yml) — produces release binaries and `.tar.gz` bundles (with sha256 checksums) for **`x86_64-unknown-linux-gnu`** and **`aarch64-unknown-linux-gnu`**, and creates a GitHub Release on tag push (`v*`).
+- **GitLab CI**:
+  - [`.gitlab-ci.yml`](./.gitlab-ci.yml) — runs linting/tests and produces release artifacts on tags.
 
 ### Cross-compiling locally
 
