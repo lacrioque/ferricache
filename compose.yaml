@@ -1,0 +1,48 @@
+# FerriCache Docker Compose example.
+#
+# Before starting:
+#   1. Keep ferricache.toml next to this file.
+#   2. Create ./public and put the files to serve inside it.
+#   3. Ensure the container can read both the config and ./public.
+#
+# Start with `docker compose up -d`, then open http://localhost:8080/assets/.
+
+services:
+  ferricache:
+    # The multi-architecture image published by GitHub Actions.
+    image: markusfluer/ferricache:latest
+
+    # Uncomment to build the local source instead of only using the Hub image:
+    # build: .
+    # Then run `docker compose up --build -d`.
+
+    container_name: ferricache
+    restart: unless-stopped
+
+    # Host port 8080 forwards to the container's configured server port.
+    # Change only the left side to listen on another host port, e.g. "9000:8080".
+    ports:
+      - "8080:8080"
+
+    volumes:
+      # Replace the image's example configuration with the local configuration.
+      # Folder paths in that file are resolved from /data inside the container.
+      - ./ferricache.toml:/etc/ferricache/ferricache.toml:ro
+
+      # The example config mounts this folder at the /assets URL prefix.
+      # Files remain on the host; FerriCache watches them for changes.
+      - ./public:/data/public:ro
+
+    # FerriCache keeps its cache in memory and does not need a writable root filesystem.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+    # Optional logging filter; the application default is
+    # "ferricache=info,tower_http=info" when RUST_LOG is unset.
+    environment:
+      RUST_LOG: ferricache=info,tower_http=info

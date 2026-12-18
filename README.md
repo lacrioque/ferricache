@@ -64,6 +64,18 @@ See [`docs/`](./docs) for the full requirements, architecture, and configuration
    curl -i -H 'Range: bytes=0-9'    http://localhost:8080/assets/index.html
    ```
 
+## Docker
+
+Run the published `markusfluer/ferricache` image with Docker or the documented Compose setup:
+
+```sh
+mkdir -p public
+docker compose up -d
+```
+
+See [`docs/docker.md`](./docs/docker.md) for configuration, local builds, and Docker Hub
+publishing instructions. The image supports `linux/amd64` and `linux/arm64`.
+
 ## Development
 
 ```sh
@@ -80,6 +92,7 @@ CI/CD pipelines are defined for **GitHub Actions** and **GitLab CI**:
 - **GitHub Actions**:
   - [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) — runs `cargo fmt --check`, `cargo check`, `cargo clippy -D warnings`, and `cargo test` on push to `main`, tags, and pull requests.
   - [`.github/workflows/release.yml`](./.github/workflows/release.yml) — produces release binaries and `.tar.gz` bundles (with sha256 checksums) for **`x86_64-unknown-linux-gnu`** and **`aarch64-unknown-linux-gnu`**, and creates a GitHub Release on tag push (`v*`).
+  - [`.github/workflows/docker.yml`](./.github/workflows/docker.yml) — builds multi-architecture images and pushes release tags and `latest` to **`markusfluer/ferricache`** on Docker Hub.
 - **GitLab CI**:
   - [`.gitlab-ci.yml`](./.gitlab-ci.yml) — runs linting/tests and produces release artifacts on tags.
 

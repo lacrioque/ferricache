@@ -1,0 +1,8 @@
+/target
+/.cargo
+/.git
+/.github
+/docs
+/public
+*.swp
+.DS_Store
