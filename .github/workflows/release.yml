@@ -40,7 +40,7 @@ jobs:
         if: matrix.cross
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
 
       - name: Setup Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -64,18 +64,19 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           TARGET="${{ matrix.target }}"
-          ARCHIVE_DIR="ferricache-${TAG}-${TARGET}"
+          ASSET_BASENAME="ferricache-${TAG}-${TARGET}"
+          ARCHIVE_DIR="package/${ASSET_BASENAME}"
 
           # Create directory for tarball packaging
           mkdir -p "${ARCHIVE_DIR}"
           cp "target/${TARGET}/release/ferricache" "${ARCHIVE_DIR}/"
           cp README.md LICENSE.md ferricache.toml "${ARCHIVE_DIR}/"
-          tar -czvf "${ARCHIVE_DIR}.tar.gz" "${ARCHIVE_DIR}"
-          sha256sum "${ARCHIVE_DIR}.tar.gz" > "${ARCHIVE_DIR}.tar.gz.sha256"
+          tar -czvf "${ASSET_BASENAME}.tar.gz" -C package "${ASSET_BASENAME}"
+          sha256sum "${ASSET_BASENAME}.tar.gz" > "${ASSET_BASENAME}.tar.gz.sha256"
 
           # Also produce a standalone binary with the target in name
-          cp "target/${TARGET}/release/ferricache" "ferricache-${TAG}-${TARGET}"
-          sha256sum "ferricache-${TAG}-${TARGET}" > "ferricache-${TAG}-${TARGET}.sha256"
+          cp "target/${TARGET}/release/ferricache" "${ASSET_BASENAME}"
+          sha256sum "${ASSET_BASENAME}" > "${ASSET_BASENAME}.sha256"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

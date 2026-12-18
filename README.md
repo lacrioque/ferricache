@@ -98,12 +98,12 @@ CI/CD pipelines are defined for **GitHub Actions** and **GitLab CI**:
 
 ### Cross-compiling locally
 
-The only dependency that builds C code is `blake3`, so an aarch64 build just needs a cross
-C toolchain and linker:
+The only dependency that builds C code is `blake3`, so an aarch64 build needs a cross
+C toolchain, linker, and libc development headers:
 
 ```sh
 # Debian/Ubuntu
-sudo apt-get install -y gcc-aarch64-linux-gnu
+sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross
 rustup target add aarch64-unknown-linux-gnu
 
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
